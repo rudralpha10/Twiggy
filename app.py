@@ -50,7 +50,7 @@ def eta(p,d):
 
 def cart(u):
     items=[dict(D[k],quantity=v) for k,v in u['cart'].items()]
-    return dict(items=items,total=sum(x['price']*x['quantity'] for x in items))
+    return dict(budget=u['profile'].budget,items=items,total=sum(x['price']*x['quantity'] for x in items))
 
 def execute(u,action,**a):
     p=u['profile']
@@ -66,7 +66,7 @@ def execute(u,action,**a):
             if d['spice_level']<a.get('min_spice',1):continue
             if a.get('query','').lower() not in (r['name']+' '+r['cuisine']+' '+d['name']).lower():continue
             items.append(dict(d,restaurant=r['name'],cuisine=r['cuisine'],eta=eta(p,d)))
-        return dict(items=sorted(items,key=lambda x:-x['rating'])[:30])
+        return dict(items=sorted(items,key=lambda x:-x["rating"])[:80])
     if action=='view_cart':return cart(u)
     if action=='add_to_cart':
         k=a['dish_id']
@@ -103,7 +103,11 @@ def execute(u,action,**a):
         return dict(o,status=status)
     raise ValueError('Unknown tool')
 
-m=FastMCP('Twiggy',stateless_http=True,json_response=True)
+import os
+from mcp.server.transport_security import TransportSecuritySettings
+host=os.getenv('RENDER_EXTERNAL_HOSTNAME') or os.getenv('PUBLIC_HOST')
+security=TransportSecuritySettings(enable_dns_rebinding_protection=True,allowed_hosts=['127.0.0.1:*','localhost:*']+([host] if host else []),allowed_origins=['http://localhost:*','http://127.0.0.1:*']+(['https://'+host] if host else []))
+m=FastMCP('Twiggy',stateless_http=True,transport_security=security,json_response=True)
 def run(action,args):
     req=m.get_context().request_context.request
     token=req.headers['authorization'][7:]
@@ -182,6 +186,8 @@ async def account(req):
     except ValueError as e:
         return JSONResponse(dict(error=str(e)),400)
 
+import web
+web.install(m,root,D,R)
 server=m.streamable_http_app()
 async def app(scope,receive,send):
     if scope['type']=='http' and scope['path'].startswith('/mcp'):
