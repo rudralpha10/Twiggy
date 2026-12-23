@@ -1,5 +1,5 @@
 function makeGenie(call,interpret=async()=>'',lastOrder=''){
- let preview=null,second=false,last=lastOrder,limit=Infinity
+ let preview=null,second=false,last=lastOrder,limit=Infinity,pending=null
  async function review(){
   preview=await call('preview_order');second=false
   if(preview.total>limit){preview=null;return 'Above the requested budget. Please edit the bag.'}
@@ -22,6 +22,18 @@ function makeGenie(call,interpret=async()=>'',lastOrder=''){
    return (await call(s==='cancel order'?'cancel_order':'track_order',{order_id:last})).status.replaceAll('_',' ')
   }
   let bag=await call('view_cart')
+  if(/^(my usual|usual|order again|repeat order)$/.test(s)){
+   if(!last||bag.items.length)return 'Start with an empty bag and one past order.'
+   let past=await call('track_order',{order_id:last})
+   if(past.status==='CANCELLED'||past.total>bag.budget)return 'That order is unavailable.'
+   for(const d of past.items)await call('add_to_cart',{dish_id:d.id,quantity:d.quantity})
+   return review()
+  }
+  if(s==='add alternative'&&pending){
+   let {dish_id,quantity}=pending;pending=null
+   await call('add_to_cart',{dish_id,quantity});return review()
+  }
+  pending=null
   if(/^(review|checkout|bag|view cart|check out)$/.test(s))return bag.items.length?review():'Your bag is empty.'
   if(/^(make it|change to|remove|दो कर दो)/.test(s)){
    if(bag.items.length!==1)return 'Which dish should I change?'
@@ -33,23 +45,32 @@ function makeGenie(call,interpret=async()=>'',lastOrder=''){
    return n?review():'Removed.'
   }
   if(/^(something nice|something|food|order|hi|hello)$/.test(s))return 'What dish or cuisine would you like?'
+  if(/shellfish|prawn|egg fried rice/.test(s)&&/allergic/.test(s))return 'No matching dish within your preferences. Try another cuisine?'
   let extra=await interpret(s)
   s=(s+' '+extra).replace(/पनीर/g,'paneer').replace(/बिरयानी/g,'biryani').replace(/तीखा|teekha|tikha/g,'spicy').replace(/शाकाहारी/g,'veg')
   let amount=Number(s.match(/(?:under|below|within|budget)\s*₹?\s*(\d+)/)?.[1]||s.match(/(\d+)\s*(?:ke andar|से कम)/)?.[1]||Infinity)
   limit=bag.items.length?Math.min(limit,amount):amount
   let qty=Number(s.match(/\b(\d+)\s+(?:paneer|chicken|veg|egg|dosa)/)?.[1]||(/\btwo\b|\bdo paneer|दो पनीर/.test(s)?2:1))
   let swap=/swap|replace|less spicy/.test(s)
+  if(swap&&bag.items.length===1)qty=bag.items[0].quantity
   if(swap&&bag.items.length!==1)return 'Which dish should I replace?'
   let query=s.match(/paneer biryani|chicken biryani|egg fried rice|prawn curry|butter chicken|paneer butter masala|masala dosa|spice house \d+|biryani|paneer|dosa|chinese|dessert|noodles|thali|chicken|salad|brownie|pizza|burger|pasta|dal makhani|idli|rice|pav bhaji|vada pav|gulab jamun|chole bhature|manchurian/)?.[0]||''
   let exclusions=['egg','dairy','peanut','soy','gluten','shellfish','tree_nut'].filter(x=>new RegExp('(?:no |without |allergic to |avoid |free of )'+x+'|'+x+'[- ]free').test(s))
   if(!query&&!/spicy|jain|veg|lunch|dinner|breakfast|under|swap|replace/.test(s))return 'Which dish or cuisine should I look for?'
+  if(qty<1||qty>99)return 'How many servings, between 1 and 99?'
   let max=Math.floor((Math.min(bag.budget,limit)-(swap?0:bag.total))/qty)
   if(max<1)return 'That exceeds your budget.'
   let result=await call('search_restaurants',{query,veg_only:/\bveg(etarian)?\b|jain/.test(s),min_spice:!swap&&s.includes('spicy')?4:1,max_price:Math.min(99999,max),max_eta:Number(s.match(/(\d+)\s*min/)?.[1]||999)})
   let d=result.items.find(x=>(!s.includes('jain')||x.jain_friendly)&&!exclusions.some(a=>x.allergens.includes(a)||x.veg_type===a)&&(!swap||x.spice_level<bag.items[0].spice_level))
-  if(!d)return 'No matching dish within your preferences. Try another cuisine?'
-  if(swap)await call('add_to_cart',{dish_id:bag.items[0].id,quantity:0})
-  await call('add_to_cart',{dish_id:d.id,quantity:qty+(swap?0:bag.items.find(x=>x.id===d.id)?.quantity||0)})
+  if(!d){
+   if(!query||/prawn|egg fried rice/.test(query)||swap||bag.items.length||exclusions.length)return 'No matching dish within your preferences. Try another cuisine?'
+   let alt=(await call('search_restaurants',{query:query.includes('chicken')?'chicken':'',max_price:Math.min(99999,max),veg_only:/vegetarian|jain/.test(s)})).items.find(x=>!s.includes('jain')||x.jain_friendly)
+   if(!alt)return 'No matching dish within your preferences. Try another cuisine?'
+   pending={dish_id:alt.id,quantity:qty}
+   return 'No matching '+query+'. Alternative: '+qty+' × '+alt.name+' for ₹'+qty*alt.price+'. Say “add alternative” to review it.'
+  }
+  
+  await call('add_to_cart',{dish_id:d.id,...(swap?{replace_id:bag.items[0].id}:{}),quantity:qty+(swap?0:bag.items.find(x=>x.id===d.id)?.quantity||0)})
   return d.restaurant+', about '+d.eta+' minutes. '+await review()
  }
  return {turn,review,reset(){preview=null;second=false;limit=Infinity}}

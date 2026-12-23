@@ -11,10 +11,14 @@ body{background:#fff;color:#211f25;font-family:Inter,Arial,sans-serif;padding-bo
 <main><style>
 #assistant{background:#fff3ed;padding:18px 22px;border-radius:20px;margin:14px 0}#assistant form{max-width:none;flex-wrap:wrap;border:1px solid #eddad0}#assistant input{min-width:110px}#assistant input[type=checkbox]{min-width:auto}#assistant .row{flex-wrap:wrap}#assistant button{padding:10px 15px}#chat{max-height:190px;overflow:auto}#chat div{margin:10px 0;padding:10px 14px;border-radius:14px;width:fit-content;max-width:95%}.bot{background:white}.mine{background:#24211f;color:white;margin-left:auto!important}#trace{overflow-wrap:anywhere}#live{color:#147743}#assistant select{padding:7px}
 </style><div id=assistant><div class=row><h2>✦ Genie</h2><span id=live></span><button id=login class=right onclick="login()">Sign in</button></div>
-<div id=chat role=log aria-live=polite><div class=bot>What would you like? Try “Spicy veg under ₹300” or “Paneer biryani”.</div></div>
+<div id=tray></div><div id=chat role=log aria-live=polite><div class=bot>What would you like? Try “Spicy veg under ₹300” or “Paneer biryani”.</div></div>
 <form id=talk><input id=request required maxlength=400 placeholder="Tell Genie what you want…" aria-label="Message Genie"><button type=button id=mic>Speak</button><button>Send</button></form>
 <div class=row><select id=lang aria-label="Voice language"><option value=en-IN>English (India)</option><option value=hi-IN>हिन्दी</option></select><label><input type=checkbox id=audio>Read aloud</label><button onclick="ask('yes')">Yes</button><button onclick="ask('no')">No</button><small>Voice may use your browser’s speech service.</small></div><small id=trace></small></div>
-<div id=home><div id=hero><button onclick="choose('Under ₹250')"><img id=h1 alt="">BUDGET PICKS<strong>Big flavours.<br>Under ₹250.</strong><span>Explore dishes →</span></button><button onclick="choose('30 min')"><img id=h2 alt="">QUICK BITES<strong>Hungry<br>right now?</strong><span>Within 30 min →</span></button></div>
+<style>
+#assistant{background:linear-gradient(115deg,#f9f6ff,#fff1e9);border:1px solid #efe7ea;border-radius:24px}
+#assistant h2{color:#5821a0}#chat{scrollbar-width:thin}#assistant form button:last-child{background:#251638;color:white}#assistant #mic{color:#6524ad;background:#f2eafe}#assistant .row button{padding:8px 14px}#tray{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#tray button{padding:8px 12px}#tray:not(:empty){padding:12px 0;border-bottom:1px solid #ddd}#chat .bot{line-height:1.45}#trace{color:#64447a}#hero button{padding:23px 28px}#request{width:100%;min-width:0!important}#talk{flex-wrap:nowrap!important}#talk button{flex-shrink:0}#assistant label{font-size:14px}#assistant input[type=checkbox]{width:auto;vertical-align:middle}#assistant .row{gap:8px}#assistant select{font-size:14px}#hero strong{font-size:clamp(24px,3vw,38px)}
+@media(max-width:560px){#assistant{padding:12px}#talk input{padding:10px 4px}#talk{gap:3px}#talk button{padding:10px 8px}#live{font-size:12px}#assistant h2{font-size:20px}.row h2{font-size:19px}header{gap:3px}#assistant select{max-width:106px}}
+</style><div id=home><div id=hero><button onclick="choose('Under ₹250')"><img id=h1 alt="">BUDGET PICKS<strong>Big flavours.<br>Under ₹250.</strong><span>Explore dishes →</span></button><button onclick="choose('30 min')"><img id=h2 alt="">QUICK BITES<strong>Hungry<br>right now?</strong><span>Within 30 min →</span></button></div>
 <div class=row><h2>What’s on your mind?</h2><button class=right onclick="near()">Nearby outlets</button></div><div id=cats></div></div>
 <div id=nearby hidden><button onclick="near()">← Back to delivery</button><h2>Nearby outlets · Discovery only</h2><form id=locator><input id=area value="Dwarka, New Delhi" aria-label="Area"><button>Search</button></form><p>Area searches use OpenStreetMap. Location access is optional.</p><button id=gps>Use location</button><select id=radius><option value=2000>2 km</option><option value=5000>5 km</option></select><input id=filterName placeholder="Filter outlets"><h3 id=where>Dwarka</h3><p id=statusLine></p><div id=spots></div><small>© OpenStreetMap contributors · Straight-line distances</small></div>
 <button id=back hidden onclick="reset();draw()">← All restaurants</button>
@@ -22,13 +26,13 @@ body{background:#fff;color:#211f25;font-family:Inter,Arial,sans-serif;padding-bo
 <footer>Competition catalogue · Illustrative photos · Simulated checkout · ETA from city centre</footer></main>
 <button id=dock hidden onclick="basket()"></button><dialog id=modal><button style="float:right" onclick="modal.close()">Close</button><div id=inside></div></dialog>
 <script src="/genie.js"></script><script>
-(async()=>{const {dishes,restaurants:R}=await (await fetch("/catalog")).json(),D=Object.fromEntries(dishes.map(d=>[d.id,d])),images={"snack": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=80", "masala": "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=800&q=80", "curry": "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=800&q=80", "salad": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80", "sweet": "https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=800&q=80", "paneer": "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=800&q=80", "street": "https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=800&q=80", "noodle": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80", "south": "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=800&q=80", "green": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80", "cake": "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=80", "rice": "https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80", "chow": "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80"};
+(async()=>{const {dishes,restaurants:R}=await (await fetch("/catalog")).json(),D=Object.fromEntries(dishes.map(d=>[d.id,d])),images={"snack": "/photos/snack.jpg", "masala": "/photos/masala.jpg", "curry": "/photos/curry.jpg", "salad": "/photos/salad.jpg", "sweet": "/photos/sweet.jpg", "paneer": "/photos/paneer.jpg", "street": "/photos/street.jpg", "noodle": "/photos/noodle.jpg", "south": "/photos/south.jpg", "green": "/photos/green.jpg", "cake": "/photos/cake.jpg", "rice": "/photos/rice.jpg", "chow": "/photos/chow.jpg"};
 let token=sessionStorage.twiggyToken,agent,busy=false,voice=false,recognizer,tracking,accountMode=false
 const $=id=>document.getElementById(id),modal=$('modal'),q=$('q'),city=$('city')
 let state={city:'Delhi',diet:'Any',budget:500,avoid:[],bag:{},orders:[]},filter='All dishes'
 const save=()=>{$('count').textContent=Object.values(state.bag).reduce((a,b)=>a+b,0)}
 function log(text,who='Genie'){
- let row=document.createElement('div');row.textContent=who+' · '+text;row.className=who==='You'?'mine':'bot';$('chat').append(row);row.scrollIntoView({block:'nearest'})
+ let row=document.createElement('div');row.textContent=who+' · '+text;row.className=who==='You'?'mine':'bot';$('chat').append(row);$('chat').scrollTop=$('chat').scrollHeight
 }
 function speak(text){
  if(!voice||!window.speechSynthesis)return
@@ -47,7 +51,7 @@ async function tool(name,args={}){
  let v=r.structuredContent
  if(v.items&&v.total!==undefined)state.bag=Object.fromEntries(v.items.map(x=>[x.id,x.quantity]))
  if(name==='place_order'){state.bag={};state.orders.unshift(v.order_id);watch()}
- if(name!=='track_order')$('trace').textContent+=name+' ✓  '
+ if(name!=='track_order')$('trace').textContent=($('trace').textContent+' '+name.replaceAll('_',' ')+' ✓  ').slice(-165)
  draw();return v}
 async function interpret(text){
  if(!accountMode)return ''
@@ -60,19 +64,32 @@ async function boot(fresh=false){
  let p=info.profile
  Object.assign(state,{city:p.city,diet:({nonveg:'Any',veg:'Veg',jain:'Jain',eggetarian:'Eggetarian'})[p.diet],budget:p.budget,avoid:p.allergens,orders:accountMode?info.orders.reverse():info.orders})
  city.value=state.city;city.disabled=accountMode;$('login').textContent=accountMode?'Sign out':'Sign in'
- agent=makeGenie(tool,interpret,state.orders[0]);await tool('view_cart');watch()
+ agent=makeGenie(tool,interpret,state.orders[0]);await tool('view_cart');watch();if(state.orders.length)log('Try “my usual” to review your previous meal.')
 }
 function watch(){
- clearInterval(tracking);if(!accountMode)sessionStorage.orderList=JSON.stringify(state.orders)
+ tracking?.abort();if(!accountMode)sessionStorage.orderList=JSON.stringify(state.orders)
  $('live').textContent=''
  if(!state.orders.length)return
- let id=state.orders[0]
- async function update(){let r=await tool('track_order',{order_id:id});$('live').textContent='Latest order · '+r.status.replaceAll('_',' ');if(['DELIVERED','CANCELLED'].includes(r.status))clearInterval(tracking)}
- tracking=setInterval(update,5000);update()}
+ let id=state.orders[0],previous=''
+ async function update(){let r=await tool('track_order',{order_id:id});$('live').textContent='Latest order · '+r.status.replaceAll('_',' ');if(previous!==r.status){log($('live').textContent);previous=r.status}}
+ tracking=new AbortController()
+ const signal=tracking.signal
+ ;(async()=>{
+ try{
+ let r=await fetch('/events/'+id,{headers:{Authorization:'Bearer '+token},signal})
+ if(!r.ok)throw Error()
+ let buffer=''
+ for await(let chunk of r.body.pipeThrough(new TextDecoderStream())){
+ buffer+=chunk
+ let frames=buffer.split('\n\n');buffer=frames.pop()
+ for(let frame of frames){if(frame.startsWith('data: ')){let status=frame.slice(6);$('live').textContent='Latest order · '+status.replaceAll('_',' ');log($('live').textContent)}}
+ }
+ }catch{while(!signal.aborted&&!['CANCELLED','DELIVERED'].includes(previous)){await update();await new Promise(resolve=>setTimeout(resolve,4000))}}
+ })()}
 async function ask(text){
  if(busy||!text.trim())return
  busy=true;$('trace').textContent='';log(text,'You');$('request').value=''
- try{let result=await agent.turn(text);log(result);speak(result)}
+ try{let result=await agent.turn(text);busy=false;let bubble=document.createElement('div');bubble.className='bot';$('chat').append(bubble);bubble.textContent='Genie · ';for(const word of result.split(' ')){bubble.textContent+=word+' ';$('chat').scrollTop=$('chat').scrollHeight;await new Promise(done=>setTimeout(done,20))}speak(result);$('assistant').scrollIntoView({block:'nearest'})}
  catch(e){log(e.message)}finally{busy=false}}
 $('talk').onsubmit=e=>{e.preventDefault();ask($('request').value)}
 $('mic').onclick=()=>{
@@ -118,11 +135,11 @@ function near(){$('nearby').hidden=!$('nearby').hidden;if(!$('nearby').hidden)$(
 function choose(v){filter=v;draw();$('title').scrollIntoView({behavior:'smooth'})}
 function enter(id){rid=id;draw();scrollTo(0,0)}
 function draw(){
-save();$('dock').hidden=!total();$('dock').textContent=$('count').textContent+' items · ₹'+total()+'     /     View bag →'
+save();$('tray').innerHTML=Object.entries(state.bag).map(([id,n])=>`<span>${n} × ${D[id].name} · ₹${D[id].price*n}</span><button aria-label="Reduce quantity" onclick="change('${id}',-1)">−</button><button aria-label="Increase quantity" onclick="change('${id}',1)">+</button>`).join('')+(total()?'<button class=right onclick="basket()">Review ₹'+total()+'</button>':'');$('dock').hidden=!total();$('dock').textContent=$('count').textContent+' items · ₹'+total()+'     /     View bag →'
 $('home').hidden=!!rid||!!q.value;$('back').hidden=!rid&&!cat&&!q.value&&filter==='All dishes'
 $('filters').innerHTML=['All dishes','Veg only','Under ₹250','Spicy','30 min','Top rated','Lowest price'].map(v=>'<button class="'+(filter===v?'active':'')+'" onclick="choose(this.textContent)">'+v+'</button>').join('')
 let cats=[...new Set(Object.values(R).filter(r=>r.city===state.city&&r.is_open).map(r=>r.cuisine))]
-$('cats').innerHTML=cats.map(v=>`<button class="${cat===v?'chosen':''}" onclick="cat=cat===this.textContent?'':this.textContent;draw()"><img src="${images[(photos[v]||['rice'])[0]]}" alt="">${v}</button>`).join('')
+$('cats').innerHTML=cats.map(v=>`<button class="${cat===v?'chosen':''}" onclick="category(this.textContent)"><img src="${images[(photos[v]||['rice'])[0]]}" alt="">${v}</button>`).join('')
 let query=q.value.toLowerCase(),limit=Number(query.match(/under *₹? *(\d+)/)?.[1]||Infinity),time=Number(query.match(/(\d+) *min/)?.[1]||Infinity),words=query.replace(/under *₹? *\d+|\d+ *min\w*|\b(spicy|veg|vegetarian)\b/g,'').split(/\s+/)
 let list=dishes.filter(safe).filter(d=>{let r=R[d.restaurant_id];return (!cat||r.cuisine===cat)&&(!rid||rid===r.id)&&words.every(w=>(d.name+' '+r.name+' '+r.cuisine).toLowerCase().includes(w))&&d.price<limit&&eta(d)<=time&&(!(filter==='Veg only'||/\bveg(etarian)?\b/.test(query))||d.veg_type==='veg')&&(!(filter==='Spicy'||query.includes('spicy'))||d.spice_level>=4)&&(filter!=='Under ₹250'||d.price<250)&&(filter!=='30 min'||eta(d)<=30)&&(filter!=='Top rated'||r.rating>=4.5)})
 let groups={};for(let d of list)(groups[d.restaurant_id]??=[]).push(d)
@@ -136,6 +153,7 @@ $('cards').innerHTML=rid?'':rows.map(r=>`<button class=tile onclick="enter('${r.
 $('items').innerHTML=!rid?'':list.sort((a,b)=>filter==='Lowest price'?a.price-b.price:b.rating-a.rating).map(d=>`<div class=line><div><small>${d.veg_type.toUpperCase()} · ★ ${d.rating} · ${eta(d)} min</small><h3>${d.name} · ₹${d.price}</h3><small>Spice ${d.spice_level}/5 · Allergens: ${d.allergens.join(', ')||'none listed'}</small></div><div class=qty>${state.bag[d.id]?'<button onclick="change(\''+d.id+'\',-1)">−</button>'+state.bag[d.id]:''}<button onclick="change('${d.id}',1)">${state.bag[d.id]?'+':'ADD +'}</button></div></div>`).join('')
 }
 q.oninput=()=>{rid='';cat='';draw()};$('f').onsubmit=e=>{e.preventDefault();draw()}
+Object.assign(window,{category:v=>{cat=cat===v?'':v;draw()},login,orders,basket,apply,auth,ask,change,choose,enter,near,prefs,reset,draw})
 try{await boot()}catch(e){sessionStorage.clear();log("Session unavailable. Reload to retry.")}
 const by=$;
 const verified=[

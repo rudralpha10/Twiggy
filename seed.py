@@ -8,3 +8,17 @@ with zipfile.ZipFile(io.BytesIO(data)) as z:
         path=pathlib.Path('twiggy_genie_v1')/name
         path.parent.mkdir(exist_ok=True)
         path.write_bytes(z.read(path.as_posix()))
+
+# Download only the fixed catalogue of illustrative images.
+import json
+from concurrent.futures import ThreadPoolExecutor
+def fetch_image(item):
+    name,url=item
+    target=pathlib.Path('photos')/(name+'.jpg')
+    if target.exists():return
+    try:
+        image=urlopen(url,timeout=15).read()
+        if image.startswith(b'\xff\xd8'):target.write_bytes(image)
+    except OSError:print('Photo unavailable:',name)
+pathlib.Path('photos').mkdir(exist_ok=True)
+with ThreadPoolExecutor(4) as pool:list(pool.map(fetch_image,json.loads(pathlib.Path('photos.json').read_text()).items()))

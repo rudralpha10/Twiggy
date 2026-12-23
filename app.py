@@ -74,6 +74,7 @@ def execute(u,action,**a):
         if type(n)!=int or not 0<=n<=99:raise ValueError('Invalid quantity')
         if n and not eligible(p,D[k]):raise ValueError('Unavailable for your profile')
         new=u['cart'].copy()
+        if a.get('replace_id'):new.pop(a['replace_id'])
         if n:new[k]=n
         else:new.pop(k,None)
         if sum(D[i]['price']*q for i,q in new.items())>p.budget:raise ValueError('Over budget')
@@ -108,6 +109,38 @@ from mcp.server.transport_security import TransportSecuritySettings
 host=os.getenv('RENDER_EXTERNAL_HOSTNAME') or os.getenv('PUBLIC_HOST')
 security=TransportSecuritySettings(enable_dns_rebinding_protection=True,allowed_hosts=['127.0.0.1:*','localhost:*']+([host] if host else []),allowed_origins=['http://localhost:*','http://127.0.0.1:*']+(['https://'+host] if host else []))
 m=FastMCP('Twiggy',stateless_http=True,transport_security=security,json_response=True)
+from typing_extensions import TypedDict
+class Dish(TypedDict):
+    id:str
+    restaurant_id:str
+    name:str
+    price:int
+    allergens:list[str]
+    veg_type:str
+    jain_friendly:bool
+    spice_level:int
+    prep_minutes:int
+    rating:float
+class Match(Dish):
+    restaurant:str
+    cuisine:str
+    eta:int
+class Results(TypedDict):
+    items:list[Match]
+class Line(Dish):
+    quantity:int
+class Bag(TypedDict):
+    budget:int
+    total:int
+    items:list[Line]
+class Preview(Bag):
+    confirmation_id:str
+    extra_confirmation:bool
+class Receipt(TypedDict):
+    order_id:str
+    status:str
+class Tracking(Receipt,Bag):
+    created:float
 def run(action,args):
     req=m.get_context().request_context.request
     token=req.headers['authorization'][7:]
@@ -120,35 +153,35 @@ def run(action,args):
         return result
     return accounts.access(token,apply)
 @m.tool()
-def search_restaurants(query:str="", cuisine:str="", veg_only:bool=False, max_price:int=99999, min_rating:float=0, max_eta:int=999, min_spice:int=1)->dict[str,object]:
+def search_restaurants(query:str="", cuisine:str="", veg_only:bool=False, max_price:int=99999, min_rating:float=0, max_eta:int=999, min_spice:int=1)->Results:
     """search restaurants. Quantity sets absolute count, zero removes."""
     return run("search_restaurants",locals())
 @m.tool()
-def get_menu(restaurant_id:str)->dict[str,object]:
+def get_menu(restaurant_id:str)->Results:
     """get menu. Quantity sets absolute count, zero removes."""
     return run("get_menu",locals())
 @m.tool()
-def add_to_cart(dish_id:str, quantity:int=1)->dict[str,object]:
+def add_to_cart(dish_id:str, quantity:int=1, replace_id:str="")->Bag:
     """add to cart. Quantity sets absolute count, zero removes."""
     return run("add_to_cart",locals())
 @m.tool()
-def view_cart()->dict[str,object]:
+def view_cart()->Bag:
     """view cart. Quantity sets absolute count, zero removes."""
     return run("view_cart",locals())
 @m.tool()
-def preview_order()->dict[str,object]:
+def preview_order()->Preview:
     """preview order. Quantity sets absolute count, zero removes."""
     return run("preview_order",locals())
 @m.tool()
-def place_order(confirmation_id:str, extra_confirmed:bool=False)->dict[str,object]:
+def place_order(confirmation_id:str, extra_confirmed:bool=False)->Receipt:
     """place order. Quantity sets absolute count, zero removes."""
     return run("place_order",locals())
 @m.tool()
-def track_order(order_id:str)->dict[str,object]:
+def track_order(order_id:str)->Tracking:
     """track order. Quantity sets absolute count, zero removes."""
     return run("track_order",locals())
 @m.tool()
-def cancel_order(order_id:str)->dict[str,object]:
+def cancel_order(order_id:str)->Tracking:
     """cancel order. Quantity sets absolute count, zero removes."""
     return run("cancel_order",locals())
 
@@ -188,6 +221,36 @@ async def account(req):
 
 import web
 web.install(m,root,D,R)
+from starlette.responses import StreamingResponse
+@m.custom_route('/photos/{file}', methods=['GET'])
+async def photo(req):
+    name=req.path_params['file']
+    if not name.endswith('.jpg') or not name[:-4].isalpha():return JSONResponse({},404)
+    return FileResponse(root/'photos'/name)
+
+@m.custom_route('/events/{order}', methods=['GET'])
+async def events(req):
+    auth=req.headers.get('authorization','')
+    if not auth.startswith('Bearer '):return JSONResponse({},401)
+    key=auth[7:]
+    def status():
+        def read(u):return execute(u,'track_order',order_id=req.path_params['order'])['status']
+        if key in users:return read(users[key])
+        return accounts.access(key,read)
+    try:first=status()
+    except (ValueError,KeyError):return JSONResponse({},404)
+    async def stream():
+        current=first
+        previous=None
+        for _ in range(75):
+            if current!=previous:
+                yield 'data: '+current+'\n\n'
+                previous=current
+            if current in ('CANCELLED','DELIVERED'):break
+            await asyncio.sleep(1)
+            try:current=status()
+            except (ValueError,KeyError):break
+    return StreamingResponse(stream(),media_type='text/event-stream',headers={'Cache-Control':'no-cache','X-Accel-Buffering':'no'})
 server=m.streamable_http_app()
 async def app(scope,receive,send):
     if scope['type']=='http' and scope['path'].startswith('/mcp'):
