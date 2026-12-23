@@ -50,7 +50,7 @@ def eta(p,d):
 
 def cart(u):
     items=[dict(D[k],quantity=v) for k,v in u['cart'].items()]
-    return dict(budget=u['profile'].budget,items=items,total=sum(x['price']*x['quantity'] for x in items))
+    return dict(city=u['profile'].city,budget=u['profile'].budget,items=items,total=sum(x['price']*x['quantity'] for x in items))
 
 def execute(u,action,**a):
     p=u['profile']
@@ -130,6 +130,7 @@ class Results(TypedDict):
 class Line(Dish):
     quantity:int
 class Bag(TypedDict):
+    city:str
     budget:int
     total:int
     items:list[Line]
@@ -226,6 +227,7 @@ from starlette.responses import StreamingResponse
 async def photo(req):
     name=req.path_params['file']
     if not name.endswith('.jpg') or not name[:-4].isalpha():return JSONResponse({},404)
+    if not (root/'photos'/name).is_file():return JSONResponse({},404)
     return FileResponse(root/'photos'/name)
 
 @m.custom_route('/events/{order}', methods=['GET'])

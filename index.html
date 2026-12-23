@@ -58,14 +58,26 @@ function speak(text){
  speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang=$('lang').value;speechSynthesis.speak(u)
 }
 window.onunhandledrejection=e=>{log(e.reason.message);$('note').textContent=e.reason.message}
-async function post(path,data){
+let requestId=0
+async function post(path,data,attempt=0){
+ const retryable=path==='/mcp'&&['view_cart','get_menu','search_restaurants','track_order'].includes(data.params.name)
+ const retry=async()=>{await new Promise(done=>setTimeout(done,350));return post(path,data,attempt+1)}
+ try{
  let r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,Accept:'application/json, text/event-stream'},body:JSON.stringify(data)})
  if(r.status===401)throw Error('Session expired. Sign in again.')
- let v=await r.json()
- if(!r.ok)throw Error(v.error||'Request failed')
- return v}
+ let body=await r.text()
+ let v
+ if(r.headers.get('content-type')?.includes('text/event-stream')){
+   body=body.split('\n').find(l=>l.startsWith('data:'))?.slice(5)||''
+ }
+ try{v=JSON.parse(body)}catch{if(retryable&&!attempt)return retry()
+ throw Error(path==='/mcp'&&data.params.name==='place_order'?'Check Orders before trying again. I could not verify the order.':'I could not reach the menu. Please try again in a moment.')}
+ if(!r.ok)throw Error(typeof v?.error==='string'?v.error:'Request failed. Please try again.')
+ return v
+ }catch(e){if(e instanceof TypeError&&retryable&&!attempt)return retry();throw e}
+}
 async function tool(name,args={}){
- let r=(await post('/mcp',{jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})).result
+ let r=(await post('/mcp',{jsonrpc:'2.0',id:++requestId,method:'tools/call',params:{name,arguments:args}})).result
  if(!r||r.isError)throw Error('Unable to complete '+name+'. Check budget, restrictions or refresh your preview.')
  let v=r.structuredContent
  if(v.items&&v.total!==undefined)state.bag=Object.fromEntries(v.items.map(x=>[x.id,x.quantity]))
@@ -73,7 +85,7 @@ async function tool(name,args={}){
  if(name!=='track_order')$('trace').textContent=($('trace').textContent+' '+name.replaceAll('_',' ')+' ✓  ').slice(-165)
  draw();return v}
 async function interpret(text){
- if(!accountMode)return ''
+ if(!accountMode){$('engine').textContent='Guest mode · Sign in for Gemini · ';return ''}
  let hint=''
  try{hint=(await post('/interpret',{text})).hint||''}catch{}
  $('engine').textContent=hint?'Gemini used · ':'Local fallback · '
@@ -176,7 +188,7 @@ $('items').innerHTML=!rid?'':list.sort((a,b)=>filter==='Lowest price'?a.price-b.
 }
 q.oninput=()=>{rid='';cat='';draw()};$('f').onsubmit=e=>{e.preventDefault();draw()}
 Object.assign(window,{category:v=>{cat=cat===v?'':v;draw()},login,orders,basket,apply,auth,ask,change,choose,enter,near,prefs,reset,draw})
-try{await boot()}catch(e){sessionStorage.clear();log("Session unavailable. Reload to retry.")}
+try{await boot()}catch(e){sessionStorage.clear();token=null;await boot(true);log("Session expired. A new guest bag is ready.")}
 const by=$;
 const verified=[{name:'Apni Rasoi',detail:'Sector 14, Dwarka · North Indian',url:'https://www.apnirasoi.co.in/outlet-detail.php?id=39'},...[{"name":"Apni Rasoi","url":"https://apnirasoi.co.in/outlet-contact.php","detail":"Sector 12, Dwarka · North Indian","label":"Outlet source"},{"name":"Goila Butter Chicken","url":"https://goilabutterchicken.com/","detail":"Sector 4, Dwarka · North Indian","label":"Outlet source"},{"name":"Thalaiva Biryani","url":"https://magicpin.in/New-Delhi/Sector-12/Restaurant/Thalaiva-Biryani/store/175cc42","detail":"Sector 12, Dwarka · Biryani","label":"Outlet source"},{"name":"Pizza Hut","url":"https://restaurants.pizzahut.co.in/pizza-hut-dwarka-sector-21-new-delhi-in-delhi-new-delhi-dwarka-94838","detail":"Sector 21, Dwarka · Pizza","label":"Outlet source"},{"name":"Burger King","url":"https://stores.burgerking.in/burger-king-fast-food-restaurant-sector-22-dwarka-new-delhi-179227/Home","detail":"Sector 22, Dwarka · Burgers","label":"Outlet source"},{"name":"Domino's Pizza","url":"https://www.dominos.co.in/store-location","detail":"Sector 14, Dwarka · Pizza","label":"Outlet source"},{"name":"Biryani By Kilo","url":"https://biryanibykilo.com/store-locator/new-delhi","detail":"Sector 4, Dwarka · Biryani","label":"Outlet source"},{"name":"Biryani Blues","url":"https://restaurants.biryaniblues.com/biryani-blues-restaurants-dwarka-sector-5-new-delhi-93124/Home","detail":"Sector 5, Dwarka · Biryani","label":"Outlet source"},{"name":"Behrouz Biryani","url":"https://www.swiggy.com/city/delhi/behrouz-biryani-sector-12-dwarka-rest152552","detail":"Sector 12, Dwarka · Biryani","label":"Outlet source"},{"name":"La Kababiyaa","url":"https://2951_lakababiyaav2.limetray.com/","detail":"Sector 7, Dwarka · Kebabs","label":"Outlet source"},{"name":"Subway","url":"https://www.district.in/dining/ncr/subway-sector-10-dwarka","detail":"Sector 10, Dwarka · Sandwiches","label":"Outlet source"},{"name":"LunchBox Meals and Thalis","url":"https://magicpin.in/New-Delhi/Sector-5/Restaurant/Lunchbox-Meals-And-Thalis/store/54cc1a","detail":"Sector 5, Dwarka · Thalis","label":"Outlet source"},{"name":"La Pino'z Pizza","url":"https://lapinozpizza.in/store-locator/delhi/sector-5-dwarka-delhi","detail":"Sector 5, Dwarka · Pizza","label":"Outlet source"},{"name":"Wendy's Burgers","url":"https://www.district.in/dining/ncr/wendys-burgers-sector-12-dwarka-new-delhi","detail":"Sector 12, Dwarka · Burgers","label":"Outlet source"},{"name":"BTW Bittoo Tikki Wala","url":"https://www.btwindia.com/restaurants.php","detail":"Sector 10, Dwarka · Chaat","label":"Outlet source"},{"name":"Kali Ghata","url":"https://www.district.in/dining/ncr/kali-ghata-1-sector-7-dwarka-new-delhi","detail":"Sector 7, Dwarka · Sweets","label":"Outlet source"}],
 {name:'Bikanervala',detail:'Sector 12A, Dwarka · North Indian, sweets',url:'https://order.bikanervala.com/store-locator/delhi/bikanervala-dwarka-delhi',label:'Official menu'},
@@ -202,7 +214,7 @@ function paint(){
  box.append(card);card.append(btn)
  function add(parent,tag,text){let n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
  let frame=add(btn,'div','');frame.className='cover'
- let img=add(frame,'img','');img.src=images[key];img.alt=photo?x.name+' venue':'Illustrative food photo'
+ let img=add(frame,'img','');img.onerror=()=>{img.onerror=null;img.src=images.street;img.alt='Illustrative food';frame.querySelector('span').textContent='Food illustration';photo=false};img.src=images[key];img.alt=photo?x.name+' venue':'Illustrative food photo'
  add(frame,'span',photo?'Venue photo':'Food illustration')
  add(btn,'h3',x.name);add(btn,'small',x.detail)
  if(x.source||x.distance!=null)add(btn,'p',x.source||x.distance.toFixed(1)+' km away')

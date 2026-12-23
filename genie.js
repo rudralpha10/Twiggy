@@ -1,5 +1,5 @@
 function makeGenie(call,interpret=async()=>'',lastOrder=''){
- let preview=null,second=false,last=lastOrder,limit=Infinity,pending=null
+ let wanted=0,preview=null,second=false,last=lastOrder,limit=Infinity,pending=null
  async function review(){
   preview=await call('preview_order');second=false
   if(preview.total>limit){preview=null;return 'Above the requested budget. Please edit the bag.'}
@@ -7,6 +7,8 @@ function makeGenie(call,interpret=async()=>'',lastOrder=''){
  }
  async function turn(raw){
   let s=raw.toLowerCase().replace(/[.!?।]+$/,'').trim()
+  let only=s.match(/^(?:hello (?:jenny|genie),?\s*)?(?:i want|order|get me|i need)\s+(\d{1,2}|one|two|three|four|five)(?: portions?)?$/)
+  if(only){wanted=Number(only[1])||['','one','two','three','four','five'].indexOf(only[1]);preview=null;pending=null;return 'Which dish would you like '+wanted+' portions of?'}
   if(/^(yes|confirm|haan|han|हाँ|हां|yes please)$/.test(s)){
    if(!preview)return 'Please review your bag first.'
    if(preview.extra_confirmation&&!second){second=true;return 'Over ₹2,000. Confirm ₹'+preview.total+' again?'}
@@ -16,6 +18,7 @@ function makeGenie(call,interpret=async()=>'',lastOrder=''){
    return 'Order placed. Say track order for updates.'
   }
   preview=null
+  if(/^(no|nahi|stop)$/.test(s)){wanted=0;pending=null}
   if(/^(no|nahi|नहीं|stop)$/.test(s))return 'Checkout stopped. Your bag is unchanged.'
   if(/^(track|status|track order|cancel order|order status)$/.test(s)){
    if(!last)return 'Which order? Open Orders to select one.'
@@ -50,7 +53,8 @@ function makeGenie(call,interpret=async()=>'',lastOrder=''){
   s=(s+' '+extra).replace(/पनीर/g,'paneer').replace(/बिरयानी/g,'biryani').replace(/तीखा|teekha|tikha/g,'spicy').replace(/शाकाहारी/g,'veg')
   let amount=Number(s.match(/(?:under|below|within|budget)\s*₹?\s*(\d+)/)?.[1]||s.match(/(\d+)\s*(?:ke andar|से कम)/)?.[1]||Infinity)
   limit=bag.items.length?Math.min(limit,amount):amount
-  let qty=Number(s.match(/\b(\d+)\s+(?:paneer|chicken|veg|egg|dosa)/)?.[1]||(/\btwo\b|\bdo paneer|दो पनीर/.test(s)?2:1))
+  let qty=Number(s.match(/\b(\d+)\s+(?:paneer|chicken|veg|egg|dosa)/)?.[1]||(/\btwo\b|\bdo paneer|दो पनीर/.test(s)?2:(wanted||1)))
+  wanted=0
   let swap=/swap|replace|less spicy/.test(s)
   if(swap&&bag.items.length===1)qty=bag.items[0].quantity
   if(swap&&bag.items.length!==1)return 'Which dish should I replace?'
@@ -67,12 +71,12 @@ function makeGenie(call,interpret=async()=>'',lastOrder=''){
    let alt=(await call('search_restaurants',{query:query.includes('chicken')?'chicken':'',max_price:Math.min(99999,max),veg_only:/vegetarian|jain/.test(s)})).items.find(x=>!s.includes('jain')||x.jain_friendly)
    if(!alt)return 'No matching dish within your preferences. Try another cuisine?'
    pending={dish_id:alt.id,quantity:qty}
-   return 'No matching '+query+'. Alternative: '+qty+' × '+alt.name+' for ₹'+qty*alt.price+'. Say “add alternative” to review it.'
+   return 'I couldn’t find '+qty+' × '+query+' in '+(bag.city||'this city')+' within ₹'+Math.min(bag.budget,limit)+' total. '+alt.restaurant+' has '+qty+' × '+alt.name+' for ₹'+qty*alt.price+'. Say “add alternative” to review it.'
   }
   
   await call('add_to_cart',{dish_id:d.id,...(swap?{replace_id:bag.items[0].id}:{}),quantity:qty+(swap?0:bag.items.find(x=>x.id===d.id)?.quantity||0)})
   return d.restaurant+', about '+d.eta+' minutes. '+await review()
  }
- return {turn,review,reset(){preview=null;second=false;limit=Infinity}}
+ return {turn,review,reset(){wanted=0;pending=null;preview=null;second=false;limit=Infinity}}
 }
 if(typeof module!=='undefined')module.exports=makeGenie
