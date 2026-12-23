@@ -25,3 +25,6 @@ In this dataset there are no open Biryani restaurants in Pune or Delhi and no De
 
 ## Nearby discovery
 The landing tab fetches OSM restaurant listings on load around Sector 12, Dwarka. Other neighbourhoods use explicit Nominatim search or optional device location. Saved Dwarka outlet references do not imply availability, prices or delivery. With an authenticated account and a server-only PLACES_API_KEY for Places API (New), Search current outlets queries Google Places by restaurant and area. Enable this optional provider only after configuring quotas and checking billing. It is separate from Gemini. No merchant ordering integration.
+
+### Unified storefront
+Local favourites shows real businesses, with venue photographs where available and labelled illustrative images elsewhere. Selecting one opens its details. Ordering is simulated for the supplied competition catalogue only. City determines the demo menu. Change area changes the discovery rail independently. Photo sources are listed in photos.json. Check permissions for public use or replace photos with licensed assets.
