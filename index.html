@@ -7,14 +7,27 @@ body{background:#fff;color:#211f25;font-family:Inter,Arial,sans-serif;padding-bo
 @media(max-width:800px){header{flex-wrap:wrap;height:auto;padding:12px 0;gap:5px}header form{order:5;min-width:100%}header .logo{font-size:27px;padding:0}header button,header select{font-size:12px;padding:8px}#hero{overflow:auto;scroll-snap-type:x mandatory}#hero button{min-width:86%;scroll-snap-align:start;padding:22px}#cards{grid-template-columns:repeat(2,1fr)}#cats img{height:68px;width:68px}#cats{gap:16px}h2{font-size:22px}.line img{display:none}}
 @media(max-width:540px){#cards{grid-template-columns:1fr}.cover{aspect-ratio:2.12}#hero strong{font-size:29px}}
 </style>
-<body><header><b class=logo>twiggy.</b><select id=city aria-label="Delivery city"></select><form id=f><input id=q placeholder="Search restaurants, dishes or cuisines" aria-label="Search"></form><button id=login onclick="login()">Sign in</button><button class=right onclick="orders()">Orders</button><button class=dark onclick="basket()">Bag · <span id=count>0</span></button></header>
+<style>
+:root{color-scheme:light}
+dialog#modal{color-scheme:light;background:#fff;color:#211d1b;border:1px solid #e5ded8;box-shadow:0 20px 68px #16110e33}
+#modal::backdrop{background:rgba(31,24,21,.40)}
+#modal h2,#modal h3,#modal label,#modal p,#modal small,#modal b{color:#272321}
+#modal p{font-size:17px;font-weight:500;line-height:1.65}
+#modal button:not(.orange),#modal input,#modal select{background:#fff;color:#282422;border-color:#cfc6bf}
+#modal button.orange,#modal a.orange{background:#bc1731;color:#fff}
+#modal button:hover{box-shadow:0 0 0 2px #bc173144}
+#assistant #tray,#assistant #live,#assistant #trace,#assistant #engine{color:white}
+#assistant #tray:not(:empty),#assistant #approval:not([hidden]){background:#40150ffc;padding:10px;border-radius:14px}
+#assistant #approval button{background:#fff;color:#271412}
+#assistant #chat .bot:not(:first-child){background:white;color:#201a17}
+</style><body><header><b class=logo>twiggy.</b><select id=city aria-label="Delivery city"></select><form id=f><input id=q placeholder="Search restaurants, dishes or cuisines" aria-label="Search"></form><button id=login onclick="login()">Sign in</button><button class=right onclick="orders()">Orders</button><button class=dark onclick="basket()">Bag · <span id=count>0</span></button></header>
 <main>
 <div id=ordering><style>
 #assistant{background:#fff3ed;padding:18px 22px;border-radius:20px;margin:14px 0}#assistant form{max-width:none;flex-wrap:wrap;border:1px solid #eddad0}#assistant input{min-width:110px}#assistant input[type=checkbox]{min-width:auto}#assistant .row{flex-wrap:wrap}#assistant button{padding:10px 15px}#chat{max-height:190px;overflow:auto}#chat div{margin:10px 0;padding:10px 14px;border-radius:14px;width:fit-content;max-width:95%}.bot{background:white}.mine{background:#24211f;color:white;margin-left:auto!important}#trace{overflow-wrap:anywhere}#live{color:#147743}#assistant select{padding:7px}
 </style><div id=assistant><div class=row><h2>✦ ASK GENIE</h2><span id=live></span></div>
 <div id=tray></div><div id=chat role=log aria-live=polite><div class=bot>What are you craving?</div></div>
 <form id=talk><input id=request required maxlength=400 placeholder="Try “Spicy veg under ₹300”" aria-label="Message Genie"><button type=button id=mic>Speak</button><button>Send</button></form>
-<div class=row><select id=lang aria-label="Voice language"><option value=en-IN>English (India)</option><option value=hi-IN>हिन्दी</option></select><label><input type=checkbox id=audio>Read aloud</label><span id=approval hidden><button onclick="ask('yes')">Yes</button> <button onclick="ask('no')">No</button></span><small>Simulated checkout · Browser voice</small></div><small hidden id=trace></small></div>
+<div class=row><select id=lang aria-label="Voice language"><option value=en-IN>English (India)</option><option value=hi-IN>हिन्दी</option></select><label><input type=checkbox id=audio>Read aloud</label><span id=approval hidden><button onclick="ask('yes')">Yes</button> <button onclick="ask('no')">No</button></span><small>Simulated checkout · Browser voice</small></div><small id=engine role=status></small> <small hidden id=trace></small></div>
 <style>
 #assistant{background:linear-gradient(115deg,#f9f6ff,#fff1e9);border:1px solid #efe7ea;border-radius:24px}
 #assistant h2{color:#5821a0}#chat{scrollbar-width:thin}#assistant form button:last-child{background:#251638;color:white}#assistant #mic{color:#6524ad;background:#f2eafe}#assistant .row button{padding:8px 14px}#tray{display:flex;gap:10px;align-items:center;flex-wrap:wrap}#tray button{padding:8px 12px}#tray:not(:empty){padding:12px 0;border-bottom:1px solid #ddd}#chat .bot{line-height:1.45}#trace{color:#64447a}#hero button{padding:23px 28px}#request{width:100%;min-width:0!important}#talk{flex-wrap:nowrap!important}#talk button{flex-shrink:0}#assistant label{font-size:14px}#assistant input[type=checkbox]{width:auto;vertical-align:middle}#assistant .row{gap:8px}#assistant select{font-size:14px}#hero strong{font-size:clamp(24px,3vw,38px)}
@@ -61,7 +74,10 @@ async function tool(name,args={}){
  draw();return v}
 async function interpret(text){
  if(!accountMode)return ''
- try{return (await post('/interpret',{text})).hint}catch{return ''}}
+ let hint=''
+ try{hint=(await post('/interpret',{text})).hint||''}catch{}
+ $('engine').textContent=hint?'Gemini used · ':'Local fallback · '
+ return hint}
 function profile(){return {city:state.city,diet:state.diet==='Any'?'nonveg':state.diet.toLowerCase(),budget:state.budget,allergens:state.avoid,address:$('address')?.value||''}}
 async function boot(fresh=false){
  if(fresh||!token){token=(await post('/api/eval/token',profile())).token;sessionStorage.twiggyToken=token;sessionStorage.guest=JSON.stringify(profile());state.orders=[]}
