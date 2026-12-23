@@ -7,8 +7,11 @@ body{background:#fff;color:#211f25;font-family:Inter,Arial,sans-serif;padding-bo
 @media(max-width:800px){header{flex-wrap:wrap;height:auto;padding:12px 0;gap:5px}header form{order:5;min-width:100%}header .logo{font-size:27px;padding:0}header button,header select{font-size:12px;padding:8px}#hero{overflow:auto;scroll-snap-type:x mandatory}#hero button{min-width:86%;scroll-snap-align:start;padding:22px}#cards{grid-template-columns:repeat(2,1fr)}#cats img{height:68px;width:68px}#cats{gap:16px}h2{font-size:22px}.line img{display:none}}
 @media(max-width:540px){#cards{grid-template-columns:1fr}.cover{aspect-ratio:2.12}#hero strong{font-size:29px}}
 </style>
-<header><b class=logo>twiggy.</b><select id=city aria-label="Delivery city"></select><form id=f>⌕<input id=q placeholder="Search restaurants, dishes or cuisines" aria-label="Search"></form><button class=right onclick="orders()">Orders</button><button class=dark onclick="basket()">Bag · <span id=count>0</span></button></header>
-<main><style>
+<style>
+#spots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:18px}#spots article{padding:20px;border-radius:20px;border:1px solid #eee3dd;background:linear-gradient(140deg,#fff,#fff7ef);max-width:none}#spots article:nth-child(3n+2){background:#f0f7f2}#spots article:nth-child(3n){background:#f6f4ff}#spots article small{font-weight:bold;color:#655875}#spots article h3{font-size:21px}#spots article a{font-size:14px}#nearby #locator{border:1px solid #ccc}#filterName{border:1px solid #ddd;min-width:230px;margin-top:8px}#mode{display:flex;gap:8px;margin:15px 0}body.local header form,body.local header button,body.local header select,body.local #dock,body.local #ordering{display:none!important}body:not(.local) #nearby{display:none}
+</style><body class=local><header><b class=logo>twiggy.</b><select id=city aria-label="Delivery city"></select><form id=f>⌕<input id=q placeholder="Search restaurants, dishes or cuisines" aria-label="Search"></form><button class=right onclick="orders()">Orders</button><button class=dark onclick="basket()">Bag · <span id=count>0</span></button></header>
+<main><div id=mode><button id=localTab class=active>Nearby restaurants</button><button id=orderTab>Order with Genie · Demo</button></div><div id=nearby><h2>Restaurants around you</h2><form id=locator><input id=area value="Dwarka, New Delhi" aria-label="Area"><button>Search</button></form><p>Search refreshes OpenStreetMap listings. Real menus and ordering stay with the outlets.</p><button id=gps>Use location</button><select id=radius><option value=2000>2 km</option><option value=5000 selected>5 km</option></select><input id=filterName placeholder="Restaurant, cuisine or sector"><button id=provider hidden>Search current outlets</button><h3 id=where>Dwarka</h3><p id=statusLine></p><div id=spots></div><p id=missing>Also search for <button>Dhaba at Co</button> <button>Romano’s</button> <button>Castle Cake</button></p><small>© OpenStreetMap contributors · Straight-line distances</small></div>
+<div id=ordering><style>
 #assistant{background:#fff3ed;padding:18px 22px;border-radius:20px;margin:14px 0}#assistant form{max-width:none;flex-wrap:wrap;border:1px solid #eddad0}#assistant input{min-width:110px}#assistant input[type=checkbox]{min-width:auto}#assistant .row{flex-wrap:wrap}#assistant button{padding:10px 15px}#chat{max-height:190px;overflow:auto}#chat div{margin:10px 0;padding:10px 14px;border-radius:14px;width:fit-content;max-width:95%}.bot{background:white}.mine{background:#24211f;color:white;margin-left:auto!important}#trace{overflow-wrap:anywhere}#live{color:#147743}#assistant select{padding:7px}
 </style><div id=assistant><div class=row><h2>✦ Genie</h2><span id=live></span><button id=login class=right onclick="login()">Sign in</button></div>
 <div id=tray></div><div id=chat role=log aria-live=polite><div class=bot>What would you like? Try “Spicy veg under ₹300” or “Paneer biryani”.</div></div>
@@ -20,10 +23,9 @@ body{background:#fff;color:#211f25;font-family:Inter,Arial,sans-serif;padding-bo
 @media(max-width:560px){#assistant{padding:12px}#talk input{padding:10px 4px}#talk{gap:3px}#talk button{padding:10px 8px}#live{font-size:12px}#assistant h2{font-size:20px}.row h2{font-size:19px}header{gap:3px}#assistant select{max-width:106px}}
 </style><div id=home><div id=hero><button onclick="choose('Under ₹250')"><img id=h1 alt="">BUDGET PICKS<strong>Big flavours.<br>Under ₹250.</strong><span>Explore dishes →</span></button><button onclick="choose('30 min')"><img id=h2 alt="">QUICK BITES<strong>Hungry<br>right now?</strong><span>Within 30 min →</span></button></div>
 <div class=row><h2>What’s on your mind?</h2><button class=right onclick="near()">Nearby outlets</button></div><div id=cats></div></div>
-<div id=nearby hidden><button onclick="near()">← Back to delivery</button><h2>Nearby outlets · Discovery only</h2><form id=locator><input id=area value="Dwarka, New Delhi" aria-label="Area"><button>Search</button></form><p>Area searches use OpenStreetMap. Location access is optional.</p><button id=gps>Use location</button><select id=radius><option value=2000>2 km</option><option value=5000>5 km</option></select><input id=filterName placeholder="Filter outlets"><h3 id=where>Dwarka</h3><p id=statusLine></p><div id=spots></div><small>© OpenStreetMap contributors · Straight-line distances</small></div>
 <button id=back hidden onclick="reset();draw()">← All restaurants</button>
 <div class=row><h2 id=title></h2><button class=right onclick="prefs()">Preferences</button></div><nav id=filters></nav><p id=note role=status></p><div id=cards></div><div id=items></div>
-<footer>Competition catalogue · Illustrative photos · Simulated checkout · ETA from city centre</footer></main>
+<footer>Competition catalogue · Illustrative photos · Simulated checkout · ETA from city centre</footer></div></main>
 <button id=dock hidden onclick="basket()"></button><dialog id=modal><button style="float:right" onclick="modal.close()">Close</button><div id=inside></div></dialog>
 <script src="/genie.js"></script><script>
 (async()=>{const {dishes,restaurants:R}=await (await fetch("/catalog")).json(),D=Object.fromEntries(dishes.map(d=>[d.id,d])),images={"snack": "/photos/snack.jpg", "masala": "/photos/masala.jpg", "curry": "/photos/curry.jpg", "salad": "/photos/salad.jpg", "sweet": "/photos/sweet.jpg", "paneer": "/photos/paneer.jpg", "street": "/photos/street.jpg", "noodle": "/photos/noodle.jpg", "south": "/photos/south.jpg", "green": "/photos/green.jpg", "cake": "/photos/cake.jpg", "rice": "/photos/rice.jpg", "chow": "/photos/chow.jpg"};
@@ -130,8 +132,10 @@ function prefs(){show('<h2>Preferences</h2>Diet <select id=diet>'+['Any','Veg','
 let view='',rid='',cat=''
 const photos={'Chinese':['chow','noodle'],'North Indian':['paneer','curry','masala'],'South Indian':['south'],'Healthy':['green','salad'],'Street Food':['street','snack'],'Desserts':['cake','sweet'],'Seafood':['curry'],'Biryani':['rice']}
 $('h1').src=images.paneer;$('h2').src=images.salad
-function reset(){rid='';cat='';q.value='';filter='All dishes';$('nearby').hidden=true}
-function near(){$('nearby').hidden=!$('nearby').hidden;if(!$('nearby').hidden)$('nearby').scrollIntoView()}
+function reset(){rid='';cat='';q.value='';filter='All dishes'}
+function near(){document.body.classList.add('local');$('localTab').className='active';$('orderTab').className='';scrollTo(0,0)}
+$('localTab').onclick=near
+$('orderTab').onclick=()=>{document.body.classList.remove('local');$('localTab').className='';$('orderTab').className='active'}
 function choose(v){filter=v;draw();$('title').scrollIntoView({behavior:'smooth'})}
 function enter(id){rid=id;draw();scrollTo(0,0)}
 function draw(){
@@ -156,32 +160,48 @@ q.oninput=()=>{rid='';cat='';draw()};$('f').onsubmit=e=>{e.preventDefault();draw
 Object.assign(window,{category:v=>{cat=cat===v?'':v;draw()},login,orders,basket,apply,auth,ask,change,choose,enter,near,prefs,reset,draw})
 try{await boot()}catch(e){sessionStorage.clear();log("Session unavailable. Reload to retry.")}
 const by=$;
-const verified=[
+const verified=[...[{"name":"Apni Rasoi","url":"https://apnirasoi.co.in/outlet-contact.php","detail":"Sector 12, Dwarka · North Indian","label":"Outlet source"},{"name":"Goila Butter Chicken","url":"https://goilabutterchicken.com/","detail":"Sector 4, Dwarka · North Indian","label":"Outlet source"},{"name":"Thalaiva Biryani","url":"https://magicpin.in/New-Delhi/Sector-12/Restaurant/Thalaiva-Biryani/store/175cc42","detail":"Sector 12, Dwarka · Biryani","label":"Outlet source"},{"name":"Pizza Hut","url":"https://restaurants.pizzahut.co.in/pizza-hut-dwarka-sector-21-new-delhi-in-delhi-new-delhi-dwarka-94838","detail":"Sector 21, Dwarka · Pizza","label":"Outlet source"},{"name":"Burger King","url":"https://stores.burgerking.in/burger-king-fast-food-restaurant-sector-22-dwarka-new-delhi-179227/Home","detail":"Sector 22, Dwarka · Burgers","label":"Outlet source"},{"name":"Domino's Pizza","url":"https://www.dominos.co.in/store-location","detail":"Sector 14, Dwarka · Pizza","label":"Outlet source"},{"name":"Biryani By Kilo","url":"https://biryanibykilo.com/store-locator/new-delhi","detail":"Sector 4, Dwarka · Biryani","label":"Outlet source"},{"name":"Biryani Blues","url":"https://restaurants.biryaniblues.com/biryani-blues-restaurants-dwarka-sector-5-new-delhi-93124/Home","detail":"Sector 5, Dwarka · Biryani","label":"Outlet source"},{"name":"Behrouz Biryani","url":"https://www.swiggy.com/city/delhi/behrouz-biryani-sector-12-dwarka-rest152552","detail":"Sector 12, Dwarka · Biryani","label":"Outlet source"},{"name":"La Kababiyaa","url":"https://2951_lakababiyaav2.limetray.com/","detail":"Sector 7, Dwarka · Kebabs","label":"Outlet source"},{"name":"Subway","url":"https://www.district.in/dining/ncr/subway-sector-10-dwarka","detail":"Sector 10, Dwarka · Sandwiches","label":"Outlet source"},{"name":"LunchBox Meals and Thalis","url":"https://magicpin.in/New-Delhi/Sector-5/Restaurant/Lunchbox-Meals-And-Thalis/store/54cc1a","detail":"Sector 5, Dwarka · Thalis","label":"Outlet source"},{"name":"La Pino'z Pizza","url":"https://lapinozpizza.in/store-locator/delhi/sector-5-dwarka-delhi","detail":"Sector 5, Dwarka · Pizza","label":"Outlet source"},{"name":"Wendy's Burgers","url":"https://www.district.in/dining/ncr/wendys-burgers-sector-12-dwarka-new-delhi","detail":"Sector 12, Dwarka · Burgers","label":"Outlet source"},{"name":"BTW Bittoo Tikki Wala","url":"https://www.btwindia.com/restaurants.php","detail":"Sector 10, Dwarka · Chaat","label":"Outlet source"},{"name":"Kali Ghata","url":"https://www.district.in/dining/ncr/kali-ghata-1-sector-7-dwarka-new-delhi","detail":"Sector 7, Dwarka · Sweets","label":"Outlet source"}],
 {name:'Bikanervala',detail:'Sector 12A, Dwarka · North Indian, sweets',url:'https://order.bikanervala.com/store-locator/delhi/bikanervala-dwarka-delhi',label:'Official menu'},
 {name:'Pizza Hut',detail:'City Centre Mall, Sector 12, Dwarka · Pizza',url:'https://restaurants.pizzahut.co.in/pizza-hut-ph-city-centre-mall-sec-12-dwarka-pizza-restaurant-dwarka-sector-12-new-delhi-121520/H',label:'Official outlet'}]
 let places=verified,seq=0,last=0,center=null
+function norm(t){return t.toLowerCase().replace(/golia/g,'goila').replace(/thaliva/g,'thalaiva').replace(/la kababia/g,'la kababiyaa').replace(/[^a-z0-9\u0900-\u097f]/g,'')}
 function paint(){
 let box=by('spots');box.replaceChildren()
-for(let x of places.filter(x=>(x.name+' '+x.detail).toLowerCase().includes(by('filterName').value.trim().toLowerCase()))){
+for(let x of places.filter(x=>norm(x.name+' '+x.detail).includes(norm(by('filterName').value)))){
 let card=document.createElement('article');box.append(card)
-for(let [tag,value] of [['small',x.distance==null?'Official listing':x.distance.toFixed(1)+' km away'],['h3',x.name],['p',x.detail],...(x.distance==null?[['a',x.label+' ↗']]:[])]){
+for(let [tag,value] of [['small',x.source|| (x.distance==null?'Saved listing · Dwarka':x.distance.toFixed(1)+' km away')],['h3',x.name],['p',x.detail],...(x.url?[['a',x.label+' ↗']]:[])]){
 let node=document.createElement(tag);node.textContent=value
 if(tag==='a'){node.href=x.url;node.target='_blank';node.rel='noopener noreferrer'}
 card.append(node)}}
 if(!box.children.length)box.textContent='No matches here. Try another area, radius or filter.'}
+by('provider').hidden=!accountMode||location.protocol==='file:'
+by('provider').onclick=async()=>{
+ const id=++seq,area=by('area').value.trim(),brand=by('filterName').value.trim()
+ if(!area)return
+ by('statusLine').textContent='Checking current outlets…'
+ try{
+ let result=await post('/api/places',{area,brand})
+ if(id!==seq)return
+ by('filterName').value='';by('where').textContent=area
+ places=(result.places||[]).map(x=>({name:x.displayName.text,detail:[x.formattedAddress,...(x.attributions||[]).map(a=>a.provider)].join(' · '),source:'Google Maps · '+(x.businessStatus?.startsWith('CLOSED')?'Closed':x.currentOpeningHours?.openNow===true?'Open now':x.currentOpeningHours?.openNow===false?'Closed now':'Hours unavailable')}))
+ by('statusLine').textContent='Google Maps · '+places.length+' results at '+new Date().toLocaleTimeString();paint()
+ }catch{if(id===seq)by('statusLine').textContent='Current provider unavailable. Previous results have not been refreshed.'}
+}
 by('filterName').oninput=paint
+by('missing').onclick=e=>{if(e.target.tagName==='BUTTON'){by('filterName').value=e.target.textContent;paint()}}
 by('statusLine').textContent='Featured outlets · Press Search area for live map results.'
 paint()
 async function jsonURL(url){let r=await fetch(url,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error();return r.json()}
 async function nearby(coords=null){
 let area=by('area').value.trim(),id=++seq
 if(!coords&&!area)return
-by('filterName').value='';places=[];by('spots').replaceChildren();center=null
-let label=coords?coords.label:area
+let dwarka=!coords&&/^dwarka(,? (new )?delhi)?$/i.test(area)||coords?.label==='Dwarka · Sector 12, New Delhi'
+places=dwarka?verified:[];paint();center=null
+let label=coords?coords.label:area;by('where').textContent=label
 by('statusLine').textContent='Finding restaurants…'
 try{
 let point=coords
-if(!point&&/^dwarka,? (new )?delhi$/i.test(area))point={lat:28.592,lon:77.046,label:'Dwarka · Sector 12, New Delhi'}
+if(!point&&dwarka)point={lat:28.592,lon:77.046,label:'Dwarka · Sector 12, New Delhi'}
 if(!point){
 if(Date.now()-last<1200)throw Error()
 last=Date.now()
@@ -191,25 +211,28 @@ point={lat:+p.lat,lon:+p.lon,label:p.display_name}}
 if(id!==seq)return
 center=point;by('where').textContent=point.label
 let {lat,lon}=point
-let query='[out:json][timeout:10];nwr["amenity"~"^(restaurant|fast_food|cafe)$"]["name"](around:'+Number(by('radius').value)+','+lat+','+lon+');out center 150;'
+let query='[out:json][timeout:10];nwr["amenity"~"^(restaurant|fast_food|cafe|ice_cream)$"]["name"](around:'+Number(by('radius').value)+','+lat+','+lon+');out center 500;'
 let result=await jsonURL('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(query))
 if(id!==seq)return
 places=result.elements.map(e=>{
 let a=e.center||e,t=e.tags
 return {name:t.name,detail:[t.cuisine?.replaceAll(';',', ')||t.amenity,t['addr:street'],t['opening_hours']].filter(Boolean).join(' · ').replaceAll('_',' '),distance:111.2*Math.hypot(a.lat-lat,(a.lon-lon)*Math.cos(lat*Math.PI/180)),label:'Nearby'}
 }).sort((a,b)=>a.distance-b.distance)
-by('statusLine').textContent=places.length+' map listings · fetched '+new Date().toLocaleTimeString()
+const n=places.length
+if(dwarka)places.push(...verified)
+by('statusLine').textContent=n+' nearby results refreshed at '+new Date().toLocaleTimeString()+(dwarka?' · Saved outlets across Dwarka shown separately below, outside radius filter.':'')
 }catch{
 if(id!==seq)return
-places=/^dwarka,? (new )?delhi$/i.test(label)||label.startsWith('Dwarka · Sector 12')?verified:[]
+places=dwarka?verified:[]
 by('statusLine').textContent='Live search unavailable. '+(places.length?'Showing saved Dwarka outlet links.':'Try again later.')}
 paint()}
 by('locator').onsubmit=e=>{e.preventDefault();nearby()}
 by('radius').onchange=()=>nearby(center)
-by('area').oninput=()=>{center=null;seq++;by('statusLine').textContent='Submit the new area to refresh.'}
+by('area').oninput=()=>{center=null;seq++;places=[];by('spots').replaceChildren();by('statusLine').textContent='Submit the new area to refresh.'}
 by('gps').onclick=()=>{if(!navigator.geolocation)return by('statusLine').textContent='Type your area instead.'
 let id=++seq
 navigator.geolocation.getCurrentPosition(p=>{if(id!==seq)return;by('area').value='';nearby({lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),label:'Current location'})},()=>{if(id===seq)by('statusLine').textContent='Location unavailable. Type your neighbourhood and city.'},{timeout:10000})}
 
+nearby()
 })()
 </script></html>
