@@ -1,0 +1,67 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Twiggy · Kitchen</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1250px;padding:24px 5%;font:16px system-ui;color:#192f25;background:#fafaf5}header,section,form,.line{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}header{font:bold 34px Georgia;letter-spacing:-2px}small{font:14px system-ui;letter-spacing:0;color:#53645a}h1{font:normal clamp(38px,6vw,74px)/1 Georgia;letter-spacing:-2px;margin:16px 0 28px}section{background:#193b30;color:white;border-radius:24px;margin:24px 0;padding:32px}section div{width:100%}button,input,select{font:inherit;border:1px solid #dcded5;border-radius:12px;padding:12px;max-width:100%}button{background:#ffbc70;cursor:pointer;border:none;color:#241c10;font-weight:600}button:hover{background:#ffa749}form>*{flex:1;min-width:130px}main{display:grid;grid-template-columns:2fr 1fr;gap:24px}#menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}article,aside{background:white;padding:20px;border:1px solid #e2e6df;border-radius:18px}aside{align-self:start;position:sticky;top:15px}h3{margin:12px 0}#q{width:70%}p{line-height:1.6}#msg{color:#943d11} @media(max-width:750px){main{display:flex;flex-direction:column-reverse}aside{position:static;width:100%}section{padding:18px}#q{width:100%;margin-bottom:8px}}
+</style>
+<header>twiggy<small>Kitchen · Demo profile</small></header>
+<section><div>FOOD DISCOVERY<h1>What sounds good?</h1><input id=q placeholder="Search dishes or cuisines" aria-label="Search"><button onclick="search()">Find food</button></div></section>
+<details id=account><summary id=label>Sign in or save your current preferences</summary>
+<p>Choose your diet and city below before creating an account.</p>
+<form id=credentials><input id=name placeholder="Username" required minlength=3><input id=password type=password placeholder="Password (10+ characters)" required minlength=10><input id=address placeholder="Address for signup"><button value=login>Sign in</button><button value=register>Create account</button></form></details>
+<button hidden id=logout>Sign out</button><form id=profile><select id=city aria-label=City><option>Bengaluru<option>Delhi<option>Mumbai<option>Chennai<option>Hyderabad<option>Pune</select><select id=diet aria-label=Diet><option>veg<option>jain<option>eggetarian<option>nonveg</select><input id=avoid placeholder="Allergens, e.g. peanut" aria-label=Allergens><input id=budget type=number min=1 value=500 aria-label="Budget in rupees"><button>New profile</button></form>
+<p id=msg role=status></p><main><div id=menu></div><aside><h2>Your cart</h2><div id=basket></div><div id=orders></div></aside></main>
+<script>
+const el=id=>document.getElementById(id)
+let token
+async function tool(name,args={}){
+let res=await fetch('/mcp',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json, text/event-stream'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})})
+let r=(await res.json()).result
+if(!r||r.isError)throw Error(r?.content[0].text||'Create a new profile')
+el('msg').textContent=''
+return r.structuredContent}
+window.onunhandledrejection=e=>el('msg').textContent=e.reason.message
+function add(parent,tag,text,fn){let a=document.createElement(tag);a.textContent=text;if(fn)a.onclick=fn;parent.append(a);return a}
+async function search(){
+let r=await tool('search_restaurants',{query:el('q').value})
+let m=el('menu');m.replaceChildren()
+if(!r.items.length)m.textContent='No matching dishes within your preferences.'
+for(let x of r.items){let a=add(m,'article','');add(a,'small',x.restaurant+' · ★ '+x.rating);add(a,'h3',x.name);add(a,'small',x.eta+' min · Spice '+x.spice_level+'/5');add(a,'p','Listed allergens: '+(x.allergens.join(', ')||'none'));add(a,'button','Add · ₹'+x.price,async()=>{let c=await tool('view_cart');edit(x.id,(c.items.find(d=>d.id===x.id)?.quantity||0)+1)})}}
+async function edit(dish_id,quantity){render(await tool('add_to_cart',{dish_id,quantity}))}
+function render(c){let b=el('basket');b.replaceChildren()
+for(let x of c.items){add(b,'p',x.name+' × '+x.quantity);add(b,'button','−',()=>edit(x.id,x.quantity-1));add(b,'button','+',()=>edit(x.id,x.quantity+1))}
+add(b,'h3','Total ₹'+c.total)
+if(c.items.length)add(b,'button','Review order',async()=>{
+let v=await tool('preview_order')
+if(!confirm(v.items.map(x=>x.quantity+' × '+x.name).join('\n')+'\nPlace simulated order for ₹'+v.total+'?'))return
+if(v.extra_confirmation&&!confirm('Above ₹2,000. Confirm again?'))return
+let o=await tool('place_order',{confirmation_id:v.confirmation_id,extra_confirmed:v.extra_confirmation})
+render(await tool('view_cart'));let a=add(el('orders'),'article',''),s=add(a,'p',o.status)
+for(let action of ['track_order','cancel_order'])add(a,'button',action.split('_')[0],async()=>s.textContent=(await tool(action,{order_id:o.order_id})).status)
+})}
+async function start(){let r=await fetch('/api/eval/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({city:el('city').value,diet:el('diet').value,budget:+el('budget').value,allergens:el('avoid').value.split(',').filter(Boolean)})});token=(await r.json()).token;el('orders').replaceChildren();render(await tool('view_cart'));await search()}
+async function account(op,data={}){
+let r=await fetch('/api/account/'+op,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data)})
+let result=await r.json()
+if(!r.ok)throw Error(result.error)
+return result}
+async function restore(){
+let {profile:p,orders}=await account('me')
+el('account').hidden=true;el('logout').hidden=false
+el('profile').style.display='none'
+el('label').textContent=p.city
+document.querySelector('header small').textContent=p.city+' · '+p.diet+' · ₹'+p.budget
+el('orders').replaceChildren()
+for(let id of orders.reverse()){
+let row=add(el('orders'),'article','Order '+id)
+let status=add(row,'p','')
+for(let action of ['track_order','cancel_order'])add(row,'button',action.split('_')[0],async()=>status.textContent=(await tool(action,{order_id:id})).status)}
+render(await tool('view_cart'));await search()}
+el('credentials').onsubmit=async e=>{
+e.preventDefault()
+let op=e.submitter?.value||'login'
+let data={name:el('name').value,password:el('password').value,profile:{city:el('city').value,diet:el('diet').value,address:el('address').value,budget:+el('budget').value,allergens:el('avoid').value.split(',').filter(Boolean)}}
+let result=await account(op,data)
+token=result.token;sessionStorage.setItem('session',token);el('password').value='';await restore()}
+el('logout').onclick=async()=>{await account('logout');sessionStorage.clear();location.reload()}
+el('profile').onsubmit=e=>{e.preventDefault();start()};el('q').onkeydown=e=>{if(e.key==='Enter')search()};token=sessionStorage.getItem('session')
+if(token)restore().catch(()=>{sessionStorage.removeItem('session');location.reload()});else start()
+</script>
