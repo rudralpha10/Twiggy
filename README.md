@@ -292,6 +292,32 @@ node eval.js
 and delivery. Nearby restaurant discovery does not guarantee
 live merchant menus or actual order fulfillment.
 
+## 🎯 Engineering Decisions
+
+### Why is the confirmation ID enforced in backend code?
+To prevent unauthorized or accidental orders.
+The confirmation ID expires after 300 seconds
+and is invalidated when the cart changes.
+
+### How does Genie decide when to ask versus act?
+Genie asks a clarifying question when essential
+information is missing. For supported clear requests,
+it searches and prepares the cart, but waits for
+explicit confirmation before placing an order.
+
+### How did we improve evaluation performance?
+Initially, 33 out of 40 tests passed.
+Quantity-aware budget calculations improved
+the result to 35 out of 40 (87.5%), with zero
+detected constraint violations.
+
+### Technical Documentation
+- [Architecture](./ARCHITECTURE.md)
+- [Evaluation Script](./eval.js)
+- [MCP Integration Tests](./client_check.py)
+- [Backend Tests](./test_app.py)
+- [Authentication Tests](./test_accounts.py)
+
 ---
 
 ## 👨‍💻 Developer
